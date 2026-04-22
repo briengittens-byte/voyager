@@ -1,0 +1,26 @@
+import React from "react";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AppProvider } from "../src/store";
+
+export default function RootLayout() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <AppProvider>
+          <StatusBar style="auto" />
+          <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="search" options={{ presentation: "modal" }} />
+            <Stack.Screen name="report" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="navigation" />
+            <Stack.Screen name="places" />
+            <Stack.Screen name="profile" />
+          </Stack>
+        </AppProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
