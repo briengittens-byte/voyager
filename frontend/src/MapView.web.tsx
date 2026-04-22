@@ -1,8 +1,8 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import type { MapHandle, MapProps } from "./MapView";
+import { getMapScript, MapHandle, MapProps } from "./MapShared";
 
-export type { MapHandle, MapProps, MapMarker } from "./MapView";
+export type { MapHandle, MapProps, MapMarker } from "./MapShared";
 
 const MapViewLeaflet = forwardRef<MapHandle, MapProps>(function MapViewLeafletWeb(
   {
@@ -10,18 +10,23 @@ const MapViewLeaflet = forwardRef<MapHandle, MapProps>(function MapViewLeafletWe
     zoom = 13,
     markers = [],
     routeGeoJSON,
+    traveledIndex = 0,
     userLocation,
+    navigating = false,
+    follow = false,
     dark = false,
     onMapClick,
     onMarkerClick,
     onReady,
+    onOfflineProgress,
+    onOfflineDone,
   },
   ref
 ) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const readyRef = useRef(false);
 
-  const html = useMemo(() => buildHTML(dark), [dark]);
+  const html = useMemo(() => buildHTMLWeb(dark), [dark]);
 
   const send = (msg: any) => {
     if (!iframeRef.current || !readyRef.current) return;
@@ -36,13 +41,17 @@ const MapViewLeaflet = forwardRef<MapHandle, MapProps>(function MapViewLeafletWe
         readyRef.current = true;
         send({ type: "setCenter", lat: center.lat, lng: center.lng, zoom });
         send({ type: "setMarkers", markers });
-        if (routeGeoJSON) send({ type: "setRoute", route: routeGeoJSON });
-        if (userLocation) send({ type: "setUser", user: userLocation });
+        if (routeGeoJSON) send({ type: "setRoute", route: routeGeoJSON, traveledIndex });
+        if (userLocation) send({ type: "setUser", user: userLocation, navigating, follow });
         onReady?.();
       } else if (data.type === "click") {
         onMapClick?.(data.lat, data.lng);
       } else if (data.type === "marker") {
         onMarkerClick?.(data.id);
+      } else if (data.type === "offlineProgress") {
+        onOfflineProgress?.(data.done, data.total);
+      } else if (data.type === "offlineDone") {
+        onOfflineDone?.(data.count);
       }
     };
     window.addEventListener("message", handler);
@@ -60,16 +69,18 @@ const MapViewLeaflet = forwardRef<MapHandle, MapProps>(function MapViewLeafletWe
   }, [markers]);
 
   useEffect(() => {
-    send({ type: "setRoute", route: routeGeoJSON || [] });
-  }, [routeGeoJSON]);
+    send({ type: "setRoute", route: routeGeoJSON || [], traveledIndex });
+  }, [routeGeoJSON, traveledIndex]);
 
   useEffect(() => {
-    send({ type: "setUser", user: userLocation });
-  }, [userLocation]);
+    send({ type: "setUser", user: userLocation, navigating, follow });
+  }, [userLocation, navigating, follow]);
 
   useImperativeHandle(ref, () => ({
     flyTo: (lat, lng, z) => send({ type: "flyTo", lat, lng, zoom: z ?? zoom }),
     fitBounds: (points) => send({ type: "fitBounds", points }),
+    downloadArea: () => send({ type: "downloadArea" }),
+    clearOffline: () => send({ type: "clearOffline" }),
   }));
 
   return (
@@ -97,13 +108,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, overflow: "hidden" },
 });
 
-function buildHTML(dark: boolean): string {
+function buildHTMLWeb(dark: boolean): string {
   const tileUrl = dark
     ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
     : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
   const attribution = dark
     ? "&copy; OpenStreetMap &copy; CARTO"
     : "&copy; OpenStreetMap contributors";
+  const routeColor = dark ? "#4CC9F0" : "#4361EE";
 
   return `<!DOCTYPE html>
 <html>
@@ -115,6 +127,9 @@ function buildHTML(dark: boolean): string {
   html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background:${dark ? "#0F172A" : "#F2F4F7"}; }
   .pulse { width: 18px; height: 18px; border-radius: 50%; background: #4361EE; border: 3px solid white; box-shadow: 0 0 0 rgba(67,97,238,0.6); animation: pulse 1.8s infinite; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(67,97,238,0.6); } 70% { box-shadow: 0 0 0 18px rgba(67,97,238,0); } 100% { box-shadow: 0 0 0 0 rgba(67,97,238,0); } }
+  .nav-arrow-wrap { width: 44px; height: 44px; display:flex; align-items:center; justify-content:center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45)); transform-origin: 50% 50%; transition: transform 0.25s linear; }
+  .nav-arrow { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 26px solid #4361EE; position: relative; }
+  .nav-arrow::after { content:''; position:absolute; left:-10px; top:14px; width: 20px; height: 20px; border-radius: 50%; background: white; z-index:-1; box-shadow: 0 0 0 4px #4361EE; }
   .incident-pin { width: 36px; height: 36px; border-radius: 50%; display:flex; align-items:center; justify-content:center; color: white; font-weight:900; font-size:18px; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
   .leaflet-control-attribution { font-size: 9px !important; opacity: 0.6; }
 </style>
@@ -123,57 +138,7 @@ function buildHTML(dark: boolean): string {
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([40.7128, -74.006], 13);
-  L.tileLayer('${tileUrl}', { maxZoom: 19, attribution: '${attribution}' }).addTo(map);
-  function post(obj) { parent.postMessage(obj, '*'); }
-  let markerLayer = L.layerGroup().addTo(map);
-  let routeLayer = null;
-  let userMarker = null;
-  map.on('click', (e) => { post({ type: 'click', lat: e.latlng.lat, lng: e.latlng.lng }); });
-
-  window.addEventListener('message', (ev) => {
-    const msg = ev.data;
-    if (!msg || typeof msg !== 'object') return;
-    try {
-      if (msg.type === 'setCenter') {
-        map.setView([msg.lat, msg.lng], msg.zoom || map.getZoom());
-      } else if (msg.type === 'flyTo') {
-        map.flyTo([msg.lat, msg.lng], msg.zoom || map.getZoom(), { duration: 0.8 });
-      } else if (msg.type === 'fitBounds') {
-        if (!msg.points || !msg.points.length) return;
-        const b = L.latLngBounds(msg.points.map(p => [p.lat, p.lng]));
-        map.fitBounds(b, { padding: [60, 60] });
-      } else if (msg.type === 'setMarkers') {
-        markerLayer.clearLayers();
-        (msg.markers || []).forEach(m => {
-          const icon = L.divIcon({
-            className: '',
-            html: '<div class="incident-pin" style="background:'+(m.color||'#FF6B6B')+'">'+(m.emoji||'!')+'</div>',
-            iconSize: [36, 36], iconAnchor: [18, 18],
-          });
-          const mk = L.marker([m.lat, m.lng], { icon }).addTo(markerLayer);
-          if (m.label) mk.bindTooltip(m.label, { direction: 'top', offset: [0, -18] });
-          mk.on('click', () => post({ type: 'marker', id: m.id }));
-        });
-      } else if (msg.type === 'setRoute') {
-        if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
-        if (msg.route && msg.route.length > 1) {
-          const latlngs = msg.route.map(c => [c[1], c[0]]);
-          const outer = L.polyline(latlngs, { color: '#1E293B', weight: 10, opacity: 0.9, lineCap: 'round', lineJoin: 'round' });
-          const inner = L.polyline(latlngs, { color: '${dark ? "#4CC9F0" : "#4361EE"}', weight: 6, opacity: 1, lineCap: 'round', lineJoin: 'round' });
-          routeLayer = L.layerGroup([outer, inner]).addTo(map);
-        }
-      } else if (msg.type === 'setUser') {
-        if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
-        if (msg.user) {
-          const icon = L.divIcon({ className:'', html:'<div class="pulse"></div>', iconSize:[18,18], iconAnchor:[9,9] });
-          userMarker = L.marker([msg.user.lat, msg.user.lng], { icon, interactive:false }).addTo(map);
-        }
-      }
-    } catch (e) {}
-  });
-
-  setTimeout(() => post({ type: 'ready' }), 100);
+${getMapScript(tileUrl, attribution, routeColor, "web")}
 </script>
 </body>
 </html>`;

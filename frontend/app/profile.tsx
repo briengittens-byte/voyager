@@ -5,6 +5,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  Switch,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FontAwesome6 } from "@expo/vector-icons";
@@ -13,7 +15,18 @@ import { useApp } from "../src/store";
 
 export default function Profile() {
   const router = useRouter();
-  const { theme, isDark, user, refreshUser, places, incidents } = useApp();
+  const {
+    theme,
+    isDark,
+    user,
+    refreshUser,
+    places,
+    incidents,
+    settings,
+    updateSettings,
+    offlineTileCount,
+    setOfflineTileCount,
+  } = useApp();
   const s = styles(theme, isDark);
 
   useEffect(() => {
@@ -62,6 +75,106 @@ export default function Profile() {
             <Text style={s.statLabel}>Reports</Text>
           </View>
         </View>
+
+        <View style={s.sectionCard}>
+          <Text style={s.sectionTitle}>Driving assistant</Text>
+          <View style={[s.row, { justifyContent: "space-between" }]}>
+            <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+              <FontAwesome6 name="gauge-high" size={16} color={theme.danger} />
+              <Text style={s.rowTxt}>Speed-limit alerts</Text>
+            </View>
+            <Switch
+              value={settings.speedAlertsEnabled}
+              onValueChange={(v) => updateSettings({ speedAlertsEnabled: v })}
+              trackColor={{ true: theme.primary, false: theme.border }}
+              testID="toggle-speed-alerts"
+            />
+          </View>
+          {settings.speedAlertsEnabled && (
+            <View style={s.speedLimitRow}>
+              <Text style={[s.rowTxt, { color: theme.textMuted, flex: 1, fontSize: 12 }]}>
+                Alert when I exceed
+              </Text>
+              <View style={s.speedLimitBtns}>
+                {[30, 50, 80, 100, 120].map((v) => (
+                  <TouchableOpacity
+                    key={v}
+                    style={[
+                      s.speedLimitChip,
+                      settings.speedLimitKmh === v && { backgroundColor: theme.primary, borderColor: theme.primary },
+                    ]}
+                    onPress={() => updateSettings({ speedLimitKmh: v })}
+                    testID={`speed-limit-${v}`}
+                  >
+                    <Text
+                      style={[
+                        s.speedLimitChipTxt,
+                        settings.speedLimitKmh === v && { color: theme.primaryContent },
+                      ]}
+                    >
+                      {v}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          )}
+          <View style={[s.row, { justifyContent: "space-between" }]}>
+            <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+              <FontAwesome6 name="volume-high" size={16} color={theme.success} />
+              <Text style={s.rowTxt}>Voice guidance</Text>
+            </View>
+            <Switch
+              value={settings.voiceEnabled}
+              onValueChange={(v) => updateSettings({ voiceEnabled: v })}
+              trackColor={{ true: theme.primary, false: theme.border }}
+              testID="toggle-voice"
+            />
+          </View>
+        </View>
+
+        <View style={s.sectionCard}>
+          <Text style={s.sectionTitle}>Offline maps</Text>
+          <View style={[s.row, { justifyContent: "space-between" }]}>
+            <View style={{ flexDirection: "row", gap: 10, alignItems: "center", flex: 1 }}>
+              <FontAwesome6
+                name={offlineTileCount > 0 ? "cloud-arrow-down" : "cloud"}
+                size={16}
+                color={offlineTileCount > 0 ? theme.success : theme.textMuted}
+              />
+              <Text style={s.rowTxt}>
+                {offlineTileCount > 0
+                  ? `${offlineTileCount} tiles cached`
+                  : "No offline tiles"}
+              </Text>
+            </View>
+            {offlineTileCount > 0 && (
+              <TouchableOpacity
+                style={s.clearBtn}
+                onPress={() =>
+                  Alert.alert("Clear offline cache?", "All cached tiles will be removed.", [
+                    { text: "Cancel", style: "cancel" },
+                    {
+                      text: "Clear",
+                      style: "destructive",
+                      onPress: async () => {
+                        await setOfflineTileCount(0);
+                        Alert.alert("Cleared", "Offline cache removed on next map load.");
+                      },
+                    },
+                  ])
+                }
+                testID="clear-offline-cache"
+              >
+                <Text style={s.clearBtnTxt}>Clear</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+          <Text style={[s.rowTxt, { color: theme.textMuted, fontSize: 12 }]}>
+            Tap the cloud icon on the home map to download the current area.
+          </Text>
+        </View>
+
 
         <View style={s.sectionCard}>
           <Text style={s.sectionTitle}>How you earn points</Text>
@@ -230,4 +343,34 @@ const styles = (c: any, dark: boolean) =>
       borderColor: c.border,
     },
     actionTxt: { flex: 1, color: c.textMain, fontWeight: "800", fontSize: 14 },
+
+    speedLimitRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 4,
+      marginBottom: 4,
+    },
+    speedLimitBtns: { flexDirection: "row", gap: 6 },
+    speedLimitChip: {
+      paddingHorizontal: 10,
+      height: 30,
+      minWidth: 36,
+      borderRadius: 999,
+      backgroundColor: c.background,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    speedLimitChipTxt: { fontWeight: "800", fontSize: 12, color: c.textMain },
+    clearBtn: {
+      paddingHorizontal: 14,
+      height: 32,
+      borderRadius: 999,
+      backgroundColor: c.danger,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    clearBtnTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 12 },
   });
