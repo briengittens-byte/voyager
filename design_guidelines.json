@@ -1,0 +1,171 @@
+{
+  "theme_and_archetype": {
+    "domain": "Travel and Navigation",
+    "theme": "Dual (Auto Day/Night)",
+    "primary_archetype": "6 (Vibrant Play)",
+    "vibe": "Bold, approachable, highly visible, gamified",
+    "design_principles": [
+      "Bottom-centric navigation to reduce cognitive load while driving.",
+      "High contrast colors for quick glanceability.",
+      "Thick, rounded geometries to feel playful and friendly.",
+      "No visual clutter on the map; use floating cards and sheets."
+    ]
+  },
+  "color_palette": {
+    "light_mode": {
+      "background": "#F2F4F7",
+      "surface": "#FFFFFF",
+      "primary": "#FF6B6B",
+      "primary_content": "#FFFFFF",
+      "secondary": "#FFD166",
+      "secondary_content": "#1E293B",
+      "accent_success": "#06D6A0",
+      "accent_warning": "#F77F00",
+      "accent_danger": "#D90429",
+      "text_main": "#1E293B",
+      "text_muted": "#64748B",
+      "border": "#E2E8F0",
+      "map_route_line": "#4361EE"
+    },
+    "dark_mode": {
+      "background": "#0F172A",
+      "surface": "#1E293B",
+      "primary": "#FF6B6B",
+      "primary_content": "#FFFFFF",
+      "secondary": "#FFD166",
+      "secondary_content": "#0F172A",
+      "accent_success": "#06D6A0",
+      "accent_warning": "#F77F00",
+      "accent_danger": "#EF233C",
+      "text_main": "#F8FAFC",
+      "text_muted": "#94A3B8",
+      "border": "#334155",
+      "map_route_line": "#4CC9F0"
+    }
+  },
+  "typography": {
+    "heading_font": "Fredoka",
+    "body_font": "Nunito",
+    "scales": {
+      "h1": "fontSize: 32, fontWeight: '800', letterSpacing: -0.5",
+      "h2": "fontSize: 24, fontWeight: '700', letterSpacing: -0.3",
+      "h3": "fontSize: 20, fontWeight: '700'",
+      "body": "fontSize: 16, fontWeight: '600'",
+      "caption": "fontSize: 13, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1"
+    }
+  },
+  "spacing_and_layout": {
+    "screen_padding": 16,
+    "element_gap": 12,
+    "border_radius": {
+      "small": 12,
+      "medium": 20,
+      "large": 32,
+      "pill": 999
+    },
+    "shadows": {
+      "light": {
+        "floating": "shadowColor: '#1E293B', shadowOffset: {width: 0, height: 12}, shadowOpacity: 0.1, shadowRadius: 24, elevation: 10"
+      },
+      "dark": {
+        "floating": "shadowColor: '#000000', shadowOffset: {width: 0, height: 12}, shadowOpacity: 0.4, shadowRadius: 24, elevation: 10"
+      }
+    }
+  },
+  "components": {
+    "map_view": {
+      "style": "flex: 1",
+      "instructions": "Use react-native-maps with OpenStreetMap tiles. Disable default points of interest to keep it clean. Route polyline should be thick (strokeWidth: 6) with a darker border (strokeWidth: 8) to pop out."
+    },
+    "search_bar_overlay": {
+      "style": "position: 'absolute', top: 60, left: 16, right: 16, borderRadius: 999, height: 56, backgroundColor: surface, shadow",
+      "layout": "Row with search icon, text input, and voice mic icon."
+    },
+    "floating_action_button": {
+      "style": "position: 'absolute', width: 64, height: 64, borderRadius: 32, backgroundColor: primary, alignItems: 'center', justifyContent: 'center'",
+      "usage": "Use for the 'Report' button. Place at bottom right, just above the bottom sheet."
+    },
+    "bottom_sheet": {
+      "style": "borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: surface",
+      "features": "Drag handle at top (width: 40, height: 6, borderRadius: 3, backgroundColor: text_muted)."
+    },
+    "incident_report_grid": {
+      "style": "flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between'",
+      "item": "width: '48%', aspectRatio: 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 16",
+      "icons": "Use large FontAwesome6 icons."
+    }
+  },
+  "screen_by_screen_guidance": {
+    "main_map": {
+      "description": "The default driving view.",
+      "elements": [
+        "Full screen map",
+        "Floating Search Bar (Top)",
+        "Speedometer (Bottom Left FAB, white background, bold black text, red border if speeding)",
+        "Report Button (Bottom Right FAB, primary color)",
+        "Bottom Sheet Handle (Bottom center, peaking out)"
+      ]
+    },
+    "search_destination": {
+      "description": "Bottom sheet expanded state.",
+      "elements": [
+        "Horizontal ScrollView of Quick Chips: Home (Green), Work (Blue), Favorites (Yellow)",
+        "List of Recent Searches with minimal icons",
+        "Keyboard auto-focuses when expanded"
+      ]
+    },
+    "active_navigation": {
+      "description": "Navigation in progress.",
+      "elements": [
+        "Top Card (Absolute top): Massive directional arrow, distance to turn, street name. Background is accent_success (Green).",
+        "Map centered and angled (pitch) on user location marker.",
+        "Bottom Card: ETA (bold), minutes remaining, distance remaining, 'End' button (Red Pill)."
+      ]
+    },
+    "report_incident": {
+      "description": "Modal/Sheet triggered by Report FAB.",
+      "elements": [
+        "Grid of 6 options: Traffic (Red), Police (Blue), Crash (Orange), Hazard (Yellow), Closure (Gray), Map Issue (Purple)",
+        "Gamification text: '+10 points for verifying!'"
+      ]
+    },
+    "saved_places": {
+      "description": "List of user's saved locations.",
+      "elements": [
+        "Vertical list, each item has a 48x48 icon container with a soft background color matching the icon color.",
+        "Swipe right to delete/edit."
+      ]
+    },
+    "profile": {
+      "description": "Gamified user stats.",
+      "elements": [
+        "Large user avatar",
+        "Level badge (e.g., 'Road Explorer')",
+        "3-column stats row: Points, Driven (km), Reports",
+        "Settings list below"
+      ]
+    }
+  },
+  "media_assets": {
+    "icons": {
+      "library": "@expo/vector-icons/FontAwesome6",
+      "instructions": "Use solid, playful icons. Avoid thin outlines."
+    },
+    "image_urls": [
+      {
+        "category": "onboarding",
+        "url": "https://images.pexels.com/photos/17342616/pexels-photo-17342616.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Two men driving through a scenic landscape, using a cellphone for navigation."
+      },
+      {
+        "category": "empty_state",
+        "url": "https://images.unsplash.com/photo-1576692193615-291fbd273a14?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTV8MHwxfHNlYXJjaHwzfHxyb2FkJTIwdHJpcCUyMGRyaXZpbmclMjBjYXJ0b29uJTIwaWxsdXN0cmF0aW9ufGVufDB8fHx8MTc3Njg4MTAyOHww&ixlib=rb-4.1.0&q=85",
+        "description": "Empty road for 'no recent places' empty state."
+      }
+    ]
+  },
+  "accessibility_and_testing": {
+    "testing_attributes": "All interactive elements (buttons, map markers, list items, search bar) MUST include `testID` attribute (or `data-testid` for web). E.g., `testID='report-incident-button'`.",
+    "contrast": "Ensure primary colors have sufficient contrast against their content color in both themes."
+  }
+}
